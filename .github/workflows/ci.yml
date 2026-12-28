@@ -1,0 +1,34 @@
+name: CI
+'on':
+  push:
+    branches:
+    - main
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  artifacts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      with:
+        node-version: '22'
+        package-manager-cache: false
+    - name: Lint Markdown
+      run: |
+        npx --yes markdownlint-cli@0.44.0 README.md --disable MD013 MD033 MD041 MD024 MD040 MD034 MD031 MD032 MD022 MD026 MD036 MD012 MD009 MD047
+    - name: Check tracked artifacts
+      run: |
+        test "$(head -c 5 'project updated.pdf')" = '%PDF-'
+        test -s 'image 1.avif'
